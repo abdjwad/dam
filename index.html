@@ -1,0 +1,2205 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>بنيان — تطبيق المتضرر</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════
+   TOKENS
+═══════════════════════════════════ */
+:root {
+  --primary:    #0a6640;
+  --primary-d:  #064d2e;
+  --primary-m:  #0d7a4a;
+  --primary-l:  #e6f4ee;
+  --primary-xl: #f0faf5;
+  --accent:     #e07b1a;
+  --accent-l:   #fff4e6;
+  --sky:        #1464a8;
+  --sky-l:      #e8f2fc;
+  --rose:       #c0392b;
+  --rose-l:     #fdecea;
+  --gold:       #b8860b;
+  --gold-l:     #fefce8;
+  --ink:        #0e1f2e;
+  --ink-70:     #2c3e50;
+  --ink-50:     #526070;
+  --ink-30:     #8fa0b0;
+  --ink-15:     #cad6e0;
+  --ink-07:     #e8eff4;
+  --ink-03:     #f4f7fa;
+  --white:      #ffffff;
+  --page:       #f0f4f7;
+
+  --r-s:   8px;
+  --r-m:  14px;
+  --r-l:  20px;
+  --r-xl: 28px;
+  --r-full: 999px;
+
+  --sh-s: 0 1px 4px rgba(14,31,46,.08);
+  --sh-m: 0 4px 16px rgba(14,31,46,.11);
+  --sh-l: 0 10px 36px rgba(14,31,46,.15);
+  --sh-card: 0 2px 10px rgba(14,31,46,.07);
+
+  --font: 'Cairo', sans-serif;
+  --t: .2s cubic-bezier(.4,0,.2,1);
+  --t-s: .35s cubic-bezier(.4,0,.2,1);
+}
+
+/* ═══════════════════════════════════
+   RESET
+═══════════════════════════════════ */
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+html,body { height:100%; overflow:hidden; }
+body { font-family:var(--font); background:#1a2332; display:flex; align-items:center; justify-content:center; }
+button { font-family:var(--font); cursor:pointer; border:none; }
+input,textarea,select { font-family:var(--font); }
+img { display:block; max-width:100%; }
+
+/* ═══════════════════════════════════
+   PHONE SHELL
+═══════════════════════════════════ */
+.phone-shell {
+  width: 390px;
+  height: 844px;
+  background: var(--ink);
+  border-radius: 52px;
+  padding: 12px;
+  position: relative;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,.07),
+    0 30px 80px rgba(0,0,0,.6),
+    0 10px 30px rgba(0,0,0,.4),
+    inset 0 1px 0 rgba(255,255,255,.08);
+  flex-shrink: 0;
+}
+
+/* Side buttons */
+.phone-shell::before {
+  content: '';
+  position: absolute;
+  right: -3px; top: 110px;
+  width: 3px; height: 32px;
+  background: #2a2a2a; border-radius: 0 3px 3px 0;
+  box-shadow: 0 46px 0 #2a2a2a, 0 90px 0 #2a2a2a;
+}
+.phone-shell::after {
+  content: '';
+  position: absolute;
+  left: -3px; top: 145px;
+  width: 3px; height: 64px;
+  background: #2a2a2a; border-radius: 3px 0 0 3px;
+}
+
+.phone-screen {
+  width: 100%;
+  height: 100%;
+  border-radius: 42px;
+  overflow: hidden;
+  background: var(--page);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Dynamic Island */
+.dynamic-island {
+  height: 44px;
+  background: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 100;
+}
+.di-pill {
+  width: 118px; height: 32px;
+  background: #000;
+  border-radius: 20px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.di-cam {
+  width: 10px; height: 10px;
+  border-radius: 50%; background: #111;
+  border: 2px solid #0a0a0a;
+  position: relative;
+}
+.di-cam::after {
+  content: '';
+  width: 4px; height: 4px;
+  background: #1a3a5c; border-radius: 50%;
+  position: absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+}
+.di-time {
+  font-size: 11px; font-weight: 700;
+  color: rgba(255,255,255,.5);
+  position: absolute; right: 22px; top: 50%; transform: translateY(-50%);
+}
+.di-status {
+  position: absolute; left: 22px; top: 50%; transform: translateY(-50%);
+  display: flex; gap: 4px; align-items: center;
+}
+.di-status span { font-size: 10px; color: rgba(255,255,255,.5); }
+
+/* ═══════════════════════════════════
+   SCREENS CONTAINER
+═══════════════════════════════════ */
+.screens-wrap {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--page);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(40px);
+  transition: opacity var(--t-s), transform var(--t-s);
+  overflow: hidden;
+}
+.screen.active {
+  opacity: 1;
+  pointer-events: all;
+  transform: translateX(0);
+  z-index: 10;
+}
+.screen.slide-back {
+  transform: translateX(-30px);
+  opacity: 0;
+}
+
+/* ═══════════════════════════════════
+   BOTTOM NAV
+═══════════════════════════════════ */
+.bottom-nav {
+  flex-shrink: 0;
+  height: 80px;
+  background: white;
+  border-top: 1px solid var(--ink-07);
+  display: flex;
+  align-items: flex-start;
+  padding: 10px 0 0;
+  position: relative;
+  z-index: 50;
+  border-radius: 0 0 42px 42px;
+}
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  padding: 0 4px;
+  transition: var(--t);
+  -webkit-tap-highlight-color: transparent;
+}
+.nav-icon {
+  width: 36px; height: 36px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 19px;
+  transition: var(--t);
+}
+.nav-label {
+  font-size: 10px; font-weight: 600;
+  color: var(--ink-30);
+  transition: var(--t);
+}
+.nav-item.active .nav-icon {
+  background: var(--primary-l);
+}
+.nav-item.active .nav-label { color: var(--primary); font-weight: 700; }
+.nav-badge {
+  position: relative;
+}
+.nav-badge::after {
+  content: '';
+  position: absolute;
+  top: -2px; left: 4px;
+  width: 8px; height: 8px;
+  background: var(--rose);
+  border-radius: 50%;
+  border: 2px solid white;
+}
+
+/* ═══════════════════════════════════
+   SCROLL AREA
+═══════════════════════════════════ */
+.scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.scroll::-webkit-scrollbar { display: none; }
+.scroll.pb { padding-bottom: 20px; }
+
+/* ═══════════════════════════════════
+   TYPOGRAPHY
+═══════════════════════════════════ */
+.h1 { font-size: 24px; font-weight: 900; color: var(--ink); line-height: 1.2; }
+.h2 { font-size: 18px; font-weight: 800; color: var(--ink); }
+.h3 { font-size: 15px; font-weight: 700; color: var(--ink); }
+.h4 { font-size: 13px; font-weight: 700; color: var(--ink); }
+.body { font-size: 13px; color: var(--ink-50); line-height: 1.6; }
+.sm { font-size: 11px; color: var(--ink-30); font-weight: 600; }
+.xs { font-size: 10px; color: var(--ink-30); font-weight: 600; letter-spacing: .05em; }
+.white { color: white; }
+.white-70 { color: rgba(255,255,255,.7); }
+.primary { color: var(--primary); }
+.accent { color: var(--accent); }
+
+/* ═══════════════════════════════════
+   CARDS
+═══════════════════════════════════ */
+.card {
+  background: white;
+  border-radius: var(--r-l);
+  padding: 16px;
+  box-shadow: var(--sh-card);
+}
+.card + .card { margin-top: 12px; }
+
+/* ═══════════════════════════════════
+   HEADER VARIANTS
+═══════════════════════════════════ */
+.app-bar {
+  padding: 12px 20px 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: white;
+  border-bottom: 1px solid var(--ink-07);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 20;
+}
+.app-bar.grad {
+  background: linear-gradient(160deg, var(--primary-d) 0%, var(--primary-m) 100%);
+  border-bottom: none;
+}
+.app-bar.transp {
+  background: transparent;
+  border-bottom: none;
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  z-index: 30;
+}
+.bar-title { font-size: 16px; font-weight: 800; flex: 1; text-align: center; }
+.back-btn {
+  width: 36px; height: 36px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: var(--t);
+}
+.back-btn.light { background: rgba(255,255,255,.15); color: white; }
+.back-btn.dark  { background: var(--ink-07); color: var(--ink-70); }
+.back-btn:active { opacity: .7; transform: scale(.94); }
+.bar-action {
+  width: 36px; height: 36px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px;
+  cursor: pointer;
+}
+.bar-action.light { background: rgba(255,255,255,.15); color: white; }
+.bar-action.dark  { background: var(--ink-07); color: var(--ink-70); }
+
+/* ═══════════════════════════════════
+   BADGES
+═══════════════════════════════════ */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border-radius: var(--r-full);
+  font-size: 10px; font-weight: 800;
+  white-space: nowrap;
+}
+.badge::before { content:''; width:5px; height:5px; border-radius:50%; }
+.b-new    { background:#e8f2fc; color:var(--sky); }        .b-new::before    { background:var(--sky); }
+.b-review { background:#fef9e7; color:var(--gold); }       .b-review::before { background:var(--gold); }
+.b-accept { background:var(--primary-l); color:var(--primary); } .b-accept::before { background:var(--primary); }
+.b-proj   { background:#f3e8ff; color:#7c3aed; }           .b-proj::before   { background:#7c3aed; }
+.b-done   { background:#d1fae5; color:#065f46; }           .b-done::before   { background:var(--primary); }
+.b-reject { background:var(--rose-l); color:var(--rose); } .b-reject::before { background:var(--rose); }
+.b-active { background:var(--primary-l); color:var(--primary); } .b-active::before { background:var(--primary); }
+.b-warn   { background:var(--gold-l); color:var(--gold); } .b-warn::before   { background:var(--gold); }
+
+/* ═══════════════════════════════════
+   PROGRESS
+═══════════════════════════════════ */
+.prog { height: 5px; background: var(--ink-07); border-radius: var(--r-full); overflow: hidden; }
+.prog-fill { height: 100%; border-radius: var(--r-full); transition: width .8s ease; }
+.prog.md { height: 8px; }
+.prog.lg { height: 12px; }
+
+/* ═══════════════════════════════════
+   BUTTONS
+═══════════════════════════════════ */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  border-radius: var(--r-m); font-family: var(--font); font-weight: 700;
+  cursor: pointer; transition: var(--t); border: none;
+}
+.btn:active { transform: scale(.96); }
+.btn-primary { background: var(--primary); color: white; padding: 14px 22px; font-size: 14px; }
+.btn-primary:hover { background: var(--primary-m); }
+.btn-accent  { background: var(--accent); color: white; padding: 14px 22px; font-size: 14px; }
+.btn-outline { background: transparent; color: var(--primary); border: 1.5px solid var(--primary); padding: 12px 20px; font-size: 13px; }
+.btn-ghost   { background: var(--ink-07); color: var(--ink-70); padding: 10px 16px; font-size: 12px; }
+.btn-danger  { background: var(--rose-l); color: var(--rose); padding: 10px 16px; font-size: 12px; }
+.btn-sky     { background: var(--sky); color: white; padding: 14px 22px; font-size: 14px; }
+.btn-full { width: 100%; }
+.btn-sm   { padding: 8px 14px; font-size: 12px; border-radius: var(--r-s); }
+
+/* ═══════════════════════════════════
+   FORMS
+═══════════════════════════════════ */
+.form-field { margin-bottom: 16px; }
+.form-label {
+  display: block; font-size: 12px; font-weight: 700;
+  color: var(--ink-70); margin-bottom: 7px;
+}
+.form-label span { color: var(--rose); }
+.form-input, .form-select, .form-textarea {
+  width: 100%;
+  background: white;
+  border: 1.5px solid var(--ink-15);
+  border-radius: var(--r-m);
+  font-family: var(--font);
+  font-size: 13px;
+  color: var(--ink);
+  outline: none;
+  direction: rtl;
+  transition: var(--t);
+}
+.form-input    { height: 46px; padding: 0 14px; }
+.form-select   { height: 46px; padding: 0 14px; appearance: none; }
+.form-textarea { padding: 12px 14px; min-height: 90px; resize: none; line-height: 1.6; }
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(10,102,64,.12);
+}
+.form-input::placeholder, .form-textarea::placeholder { color: var(--ink-15); font-size: 12px; }
+.form-hint { font-size: 10px; color: var(--ink-30); margin-top: 5px; font-weight: 600; }
+.input-wrap { position: relative; }
+.input-icon { position: absolute; right: 13px; top: 50%; transform: translateY(-50%); font-size: 14px; color: var(--ink-30); pointer-events: none; }
+
+/* ═══════════════════════════════════
+   ALERTS
+═══════════════════════════════════ */
+.alert {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 11px 13px; border-radius: var(--r-m);
+  font-size: 12px; line-height: 1.5;
+}
+.alert-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+.a-info    { background: var(--sky-l);   color: var(--sky);     border-right: 3px solid var(--sky); }
+.a-success { background: var(--primary-l); color: var(--primary); border-right: 3px solid var(--primary); }
+.a-warn    { background: var(--gold-l);  color: var(--gold);    border-right: 3px solid var(--gold); }
+.a-danger  { background: var(--rose-l);  color: var(--rose);    border-right: 3px solid var(--rose); }
+
+/* ═══════════════════════════════════
+   TIMELINE
+═══════════════════════════════════ */
+.tl { padding: 0 2px; }
+.tl-row {
+  display: flex; gap: 12px;
+  padding-bottom: 16px; position: relative;
+}
+.tl-row:not(:last-child)::after {
+  content: '';
+  position: absolute; right: 14px; top: 28px; bottom: 0;
+  width: 2px; background: var(--ink-07);
+}
+.tl-row.done-line::after { background: linear-gradient(to bottom, var(--primary), var(--ink-07)); }
+.tl-dot {
+  width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; flex-shrink: 0;
+  position: relative; z-index: 1;
+}
+.tl-done   { background: var(--primary); color: white; }
+.tl-active { background: var(--sky); color: white; box-shadow: 0 0 0 4px rgba(20,100,168,.15); }
+.tl-pend   { background: var(--ink-07); color: var(--ink-30); }
+.tl-warn   { background: var(--gold-l); color: var(--gold); }
+.tl-body   { flex: 1; padding-top: 4px; }
+.tl-title  { font-size: 12px; font-weight: 700; color: var(--ink); }
+.tl-meta   { font-size: 11px; color: var(--ink-30); margin-top: 2px; line-height: 1.4; }
+
+/* ═══════════════════════════════════
+   DAMAGE TYPE GRID
+═══════════════════════════════════ */
+.dmg-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+.dmg-item {
+  background: white;
+  border: 2px solid var(--ink-07);
+  border-radius: var(--r-m);
+  padding: 12px 8px;
+  text-align: center;
+  cursor: pointer;
+  transition: var(--t);
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+}
+.dmg-item:active { transform: scale(.95); }
+.dmg-item.sel { border-color: var(--primary); background: var(--primary-l); }
+.dmg-emoji { font-size: 24px; display: block; }
+.dmg-label { font-size: 10px; font-weight: 700; color: var(--ink-50); line-height: 1.3; }
+.dmg-item.sel .dmg-label { color: var(--primary); }
+
+/* ═══════════════════════════════════
+   PHOTO GRID
+═══════════════════════════════════ */
+.photo-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+.photo-cell {
+  aspect-ratio: 1;
+  border-radius: var(--r-m);
+  overflow: hidden;
+  position: relative;
+  cursor: pointer;
+}
+.photo-filled { background: var(--primary-l); display: flex; align-items: center; justify-content: center; font-size: 28px; }
+.photo-empty  {
+  background: var(--ink-03);
+  border: 2px dashed var(--ink-15);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+}
+.photo-empty-icon { font-size: 20px; color: var(--ink-15); }
+.photo-empty-text { font-size: 9px; font-weight: 700; color: var(--ink-30); }
+.photo-del {
+  position: absolute; top: 4px; right: 4px;
+  width: 18px; height: 18px;
+  background: var(--rose); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 8px; color: white; font-weight: 700;
+}
+
+/* ═══════════════════════════════════
+   DOC ROW
+═══════════════════════════════════ */
+.doc-row {
+  display: flex; align-items: center; gap: 12px;
+  background: white;
+  border: 1.5px solid var(--ink-07);
+  border-radius: var(--r-m);
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: var(--t);
+}
+.doc-row.uploaded { border-color: var(--primary); background: var(--primary-xl); }
+.doc-icon { font-size: 22px; flex-shrink: 0; }
+.doc-info { flex: 1; }
+.doc-name { font-size: 12px; font-weight: 700; color: var(--ink); }
+.doc-size { font-size: 10px; color: var(--ink-30); margin-top: 2px; }
+
+/* ═══════════════════════════════════
+   STAT BOX
+═══════════════════════════════════ */
+.stat-row { display: flex; gap: 8px; }
+.stat-box {
+  flex: 1; background: white;
+  border-radius: var(--r-m);
+  padding: 12px;
+  text-align: center;
+  box-shadow: var(--sh-card);
+}
+.stat-num { font-size: 20px; font-weight: 900; color: var(--ink); line-height: 1; }
+.stat-lbl { font-size: 10px; color: var(--ink-30); margin-top: 4px; font-weight: 600; }
+
+/* ═══════════════════════════════════
+   COMPLAINT CATEGORY
+═══════════════════════════════════ */
+.cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cat-item {
+  background: white;
+  border: 1.5px solid var(--ink-07);
+  border-radius: var(--r-m);
+  padding: 12px;
+  display: flex; align-items: center; gap: 8px;
+  cursor: pointer; transition: var(--t);
+}
+.cat-item:active { transform: scale(.96); }
+.cat-item.sel { border-color: var(--accent); background: var(--accent-l); }
+.cat-icon { font-size: 18px; flex-shrink: 0; }
+.cat-label { font-size: 11px; font-weight: 700; color: var(--ink-50); }
+.cat-item.sel .cat-label { color: var(--accent); }
+
+/* ═══════════════════════════════════
+   UPLOAD ZONE
+═══════════════════════════════════ */
+.upload-zone {
+  background: var(--ink-03);
+  border: 2px dashed var(--ink-15);
+  border-radius: var(--r-l);
+  padding: 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: var(--t);
+}
+.upload-zone:active { background: var(--primary-l); border-color: var(--primary); }
+
+/* ═══════════════════════════════════
+   TOGGLE
+═══════════════════════════════════ */
+.toggle {
+  width: 46px; height: 26px;
+  background: var(--ink-15); border-radius: 13px;
+  position: relative; cursor: pointer;
+  transition: var(--t); flex-shrink: 0;
+}
+.toggle.on { background: var(--primary); }
+.toggle-thumb {
+  width: 20px; height: 20px;
+  background: white; border-radius: 50%;
+  position: absolute; top: 3px; right: 3px;
+  transition: var(--t);
+  box-shadow: 0 1px 4px rgba(0,0,0,.2);
+}
+.toggle.on .toggle-thumb { right: auto; left: 3px; }
+
+/* ═══════════════════════════════════
+   MISC
+═══════════════════════════════════ */
+.divider { height: 1px; background: var(--ink-07); margin: 12px 0; }
+.section-label {
+  font-size: 10px; font-weight: 800;
+  color: var(--ink-30); letter-spacing: .07em;
+  text-transform: uppercase;
+  padding: 14px 20px 6px;
+}
+.row { display: flex; align-items: center; }
+.row.between { justify-content: space-between; }
+.row.center  { justify-content: center; }
+.gap4  { gap: 4px; }  .gap6  { gap: 6px; }
+.gap8  { gap: 8px; }  .gap10 { gap: 10px; }
+.gap12 { gap: 12px; }
+.px20  { padding-left: 20px; padding-right: 20px; }
+.mt4   { margin-top: 4px; }   .mt6  { margin-top: 6px; }
+.mt8   { margin-top: 8px; }   .mt10 { margin-top: 10px; }
+.mt12  { margin-top: 12px; }  .mt14 { margin-top: 14px; }
+.mt16  { margin-top: 16px; }  .mt20 { margin-top: 20px; }
+.mb8   { margin-bottom: 8px; } .mb12 { margin-bottom: 12px; }
+.mb16  { margin-bottom: 16px; }
+
+/* ═══════════════════════════════════
+   BOTTOM SHEET
+═══════════════════════════════════ */
+.sheet-backdrop {
+  position: absolute; inset: 0;
+  background: rgba(14,31,46,.5);
+  z-index: 80;
+  display: none;
+  backdrop-filter: blur(2px);
+}
+.sheet-backdrop.open { display: block; animation: fadeIn .2s ease; }
+.bottom-sheet {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  background: white;
+  border-radius: 28px 28px 0 0;
+  padding: 0 0 24px;
+  z-index: 90;
+  transform: translateY(100%);
+  transition: transform .3s cubic-bezier(.4,0,.2,1);
+  max-height: 85%;
+  overflow-y: auto;
+}
+.bottom-sheet.open { transform: translateY(0); }
+.sheet-handle {
+  width: 40px; height: 4px;
+  background: var(--ink-15);
+  border-radius: 2px;
+  margin: 12px auto 16px;
+}
+.sheet-title {
+  font-size: 15px; font-weight: 800;
+  color: var(--ink); padding: 0 20px 14px;
+  border-bottom: 1px solid var(--ink-07);
+}
+
+/* ═══════════════════════════════════
+   STEPPER
+═══════════════════════════════════ */
+.stepper {
+  display: flex; align-items: center; gap: 0;
+  padding: 0 20px;
+}
+.step-node {
+  width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; flex-shrink: 0;
+}
+.step-done   { background: var(--primary); color: white; }
+.step-active { background: var(--sky); color: white; box-shadow: 0 0 0 4px rgba(20,100,168,.15); }
+.step-pend   { background: var(--ink-07); color: var(--ink-30); }
+.step-line   { flex: 1; height: 2px; }
+.step-line.done { background: var(--primary); }
+.step-line.pend { background: var(--ink-07); }
+.step-labels {
+  display: flex; justify-content: space-between;
+  padding: 4px 8px 0;
+  margin-bottom: 16px;
+}
+.sl-item { font-size: 9px; font-weight: 700; text-align: center; flex: 1; color: var(--ink-30); }
+.sl-item.done   { color: var(--primary); }
+.sl-item.active { color: var(--sky); }
+
+/* ═══════════════════════════════════
+   PROJECT CARD
+═══════════════════════════════════ */
+.project-block {
+  background: white;
+  border-radius: var(--r-l);
+  overflow: hidden;
+  box-shadow: var(--sh-card);
+  margin-bottom: 12px;
+}
+.project-bar {
+  height: 4px;
+}
+.project-body { padding: 14px 16px; }
+.project-meta { display: flex; gap: 12px; margin-top: 6px; }
+.meta-chip {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 10px; color: var(--ink-50); font-weight: 600;
+}
+.proj-stats-row { display: flex; gap: 0; margin: 12px -16px 0; }
+.proj-stat {
+  flex: 1; padding: 10px 0;
+  text-align: center;
+  border-right: 1px solid var(--ink-07);
+  font-size: 11px;
+}
+.proj-stat:last-child { border-right: none; }
+.proj-stat-val { font-size: 14px; font-weight: 900; color: var(--ink); }
+.proj-stat-key { color: var(--ink-30); margin-top: 2px; }
+
+/* ═══════════════════════════════════
+   NOTIF ITEM
+═══════════════════════════════════ */
+.notif-row {
+  display: flex; gap: 12px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--ink-03);
+  cursor: pointer; transition: var(--t);
+}
+.notif-row:hover { background: var(--ink-03); }
+.notif-row.unread { background: var(--primary-xl); }
+.notif-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+.notif-row.unread .notif-dot { background: var(--primary); }
+.notif-row:not(.unread) .notif-dot { background: var(--ink-15); }
+.notif-icon-box {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; flex-shrink: 0;
+}
+.notif-content { flex: 1; }
+.notif-title { font-size: 12px; font-weight: 700; color: var(--ink); }
+.notif-body  { font-size: 11px; color: var(--ink-50); margin-top: 2px; line-height: 1.5; }
+.notif-time  { font-size: 10px; color: var(--ink-30); margin-top: 3px; }
+
+/* ═══════════════════════════════════
+   REQUEST LIST ITEM
+═══════════════════════════════════ */
+.req-item {
+  background: white;
+  border-radius: var(--r-l);
+  padding: 14px 16px;
+  box-shadow: var(--sh-card);
+  margin-bottom: 10px;
+  cursor: pointer; transition: var(--t);
+  border-right: 3px solid transparent;
+}
+.req-item.r-new    { border-right-color: var(--sky); }
+.req-item.r-review { border-right-color: var(--gold); }
+.req-item.r-proj   { border-right-color: var(--primary); }
+.req-item.r-done   { border-right-color: #059669; opacity: .85; }
+.req-item.r-reject { border-right-color: var(--rose); opacity: .8; }
+.req-item:active   { transform: scale(.98); }
+
+/* ═══════════════════════════════════
+   PROFILE AVATAR
+═══════════════════════════════════ */
+.avatar {
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; color: white; flex-shrink: 0;
+  overflow: hidden;
+}
+.av-48 { width: 48px; height: 48px; font-size: 18px; }
+.av-64 { width: 64px; height: 64px; font-size: 22px; }
+.av-80 { width: 80px; height: 80px; font-size: 26px; }
+
+/* ═══════════════════════════════════
+   SUCCESS SCREEN
+═══════════════════════════════════ */
+.success-circle {
+  width: 96px; height: 96px;
+  background: var(--primary-l);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 48px;
+  margin: 0 auto;
+  border: 3px solid var(--primary);
+  animation: popIn .4s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes popIn {
+  from { transform: scale(0); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+@keyframes fadeIn {
+  from { opacity: 0; } to { opacity: 1; }
+}
+@keyframes slideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+.fade-in { animation: fadeIn .3s ease; }
+.slide-up { animation: slideUp .35s ease; }
+
+/* ═══════════════════════════════════
+   HERO HEADER (Home)
+═══════════════════════════════════ */
+.home-hero {
+  background: linear-gradient(160deg, var(--primary-d) 0%, var(--primary-m) 100%);
+  padding: 16px 20px 28px;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.home-hero::before {
+  content: '';
+  position: absolute;
+  top: -40px; left: -40px;
+  width: 140px; height: 140px;
+  background: rgba(255,255,255,.05);
+  border-radius: 50%;
+}
+.home-hero::after {
+  content: '';
+  position: absolute;
+  bottom: -30px; right: -20px;
+  width: 110px; height: 110px;
+  background: rgba(255,255,255,.05);
+  border-radius: 50%;
+}
+
+.hero-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; position: relative; z-index: 1; }
+.notif-btn {
+  width: 36px; height: 36px;
+  background: rgba(255,255,255,.15); border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; cursor: pointer; position: relative;
+}
+.notif-btn-dot {
+  position: absolute; top: 5px; left: 5px;
+  width: 8px; height: 8px;
+  background: var(--accent); border-radius: 50%;
+  border: 2px solid var(--primary-d);
+}
+
+.active-card {
+  background: rgba(255,255,255,.14);
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 18px;
+  padding: 14px 16px;
+  backdrop-filter: blur(6px);
+  position: relative; z-index: 1;
+}
+
+/* ═══════════════════════════════════
+   QUICK ACTIONS
+═══════════════════════════════════ */
+.quick-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; padding: 0 20px; }
+.quick-item {
+  background: white;
+  border-radius: var(--r-m);
+  padding: 12px 8px;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: var(--sh-card);
+  transition: var(--t);
+  position: relative;
+}
+.quick-item:active { transform: scale(.93); }
+.quick-emoji { font-size: 22px; display: block; margin-bottom: 5px; }
+.quick-label { font-size: 9px; font-weight: 700; color: var(--ink-70); line-height: 1.3; }
+.q-dot {
+  position: absolute; top: 6px; left: 6px;
+  width: 7px; height: 7px;
+  background: var(--rose); border-radius: 50%;
+  border: 1.5px solid white;
+}
+
+/* ═══════════════════════════════════
+   SETTINGS LIST
+═══════════════════════════════════ */
+.settings-list { background: white; border-radius: var(--r-l); overflow: hidden; box-shadow: var(--sh-card); }
+.settings-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--ink-03);
+  cursor: pointer; transition: var(--t);
+}
+.settings-item:last-child { border-bottom: none; }
+.settings-item:active { background: var(--ink-03); }
+.si-icon {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; flex-shrink: 0;
+}
+.si-body { flex: 1; }
+.si-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+.si-sub   { font-size: 11px; color: var(--ink-30); margin-top: 1px; }
+.si-arrow { font-size: 12px; color: var(--ink-15); }
+
+/* GPS row */
+.gps-row {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--sky-l);
+  border: 1.5px solid rgba(20,100,168,.2);
+  border-radius: var(--r-m);
+  padding: 12px 14px;
+}
+
+/* ═══════════════════════════════════
+   RATING STARS
+═══════════════════════════════════ */
+.stars { display: flex; gap: 4px; }
+.star  { font-size: 18px; cursor: pointer; }
+.star.on  { color: #f59e0b; }
+.star.off { color: var(--ink-15); }
+
+/* ═══════════════════════════════════
+   OTP
+═══════════════════════════════════ */
+.otp-row { display: flex; gap: 8px; justify-content: center; }
+.otp-box {
+  width: 48px; height: 54px;
+  background: white;
+  border: 2px solid var(--ink-15);
+  border-radius: var(--r-m);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; font-weight: 800; color: var(--primary);
+}
+.otp-box.filled { border-color: var(--primary); background: var(--primary-l); }
+.otp-box.cursor {
+  border-color: var(--sky);
+  box-shadow: 0 0 0 3px rgba(20,100,168,.15);
+}
+
+/* ═══════════════════════════════════
+   REPORT PHOTO ZONE
+═══════════════════════════════════ */
+.report-zone {
+  background: var(--primary-l);
+  border: 2px dashed rgba(10,102,64,.3);
+  border-radius: var(--r-l);
+  padding: 20px 16px;
+  text-align: center;
+}
+
+/* ═══════════════════════════════════
+   OUTSIDE CANVAS (desktop)
+═══════════════════════════════════ */
+.canvas-wrapper {
+  display: flex;
+  gap: 0;
+  align-items: flex-start;
+  height: 100vh;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 20px;
+  background: #111c2a;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.2) transparent;
+}
+.canvas-wrapper::-webkit-scrollbar { height: 6px; }
+.canvas-wrapper::-webkit-scrollbar-thumb { background: rgba(255,255,255,.2); border-radius: 3px; }
+
+/* When in single phone mode (mobile view) */
+@media (max-width: 430px) {
+  body { background: var(--page); }
+  .canvas-wrapper { padding: 0; background: var(--page); justify-content: center; }
+  .phone-shell {
+    border-radius: 0; padding: 0;
+    box-shadow: none;
+    width: 100vw; height: 100vh;
+  }
+  .phone-screen { border-radius: 0; }
+  .dynamic-island { display: none; }
+  .bottom-nav { border-radius: 0; }
+}
+</style>
+</head>
+<body>
+
+<div class="canvas-wrapper">
+<div class="phone-shell">
+<div class="phone-screen">
+
+  <!-- Dynamic Island -->
+  <div class="dynamic-island">
+    <span class="di-time">9:41</span>
+    <div class="di-pill">
+      <div class="di-cam"></div>
+    </div>
+    <div class="di-status">
+      <span>●●●</span>
+      <span>WiFi</span>
+      <span>🔋</span>
+    </div>
+  </div>
+
+  <!-- SCREENS CONTAINER -->
+  <div class="screens-wrap" id="screensWrap">
+
+    <!-- ══════════════════════════════
+         SCREEN: SPLASH / ONBOARDING
+    ══════════════════════════════ -->
+    <div class="screen active" id="scr-splash">
+      <div style="flex:1;background:linear-gradient(160deg,var(--primary-d),var(--primary-m));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 30px;text-align:center;position:relative;overflow:hidden">
+        <div style="position:absolute;top:-60px;left:-60px;width:200px;height:200px;background:rgba(255,255,255,.04);border-radius:50%"></div>
+        <div style="position:absolute;bottom:-40px;right:-30px;width:160px;height:160px;background:rgba(255,255,255,.04);border-radius:50%"></div>
+        <div style="width:100px;height:100px;background:rgba(255,255,255,.13);border-radius:28px;display:flex;align-items:center;justify-content:center;font-size:50px;margin-bottom:28px;border:2px solid rgba(255,255,255,.15);position:relative;z-index:1">🏠</div>
+        <div class="h1 white" style="font-size:30px;margin-bottom:10px;position:relative;z-index:1">بنيان</div>
+        <div style="font-size:14px;color:rgba(255,255,255,.7);line-height:1.7;margin-bottom:40px;position:relative;z-index:1">منصة إعادة الإعمار<br>نبني المستقبل معاً</div>
+        <div style="display:flex;gap:8px;margin-bottom:32px;position:relative;z-index:1">
+          <div style="width:28px;height:4px;background:white;border-radius:2px"></div>
+          <div style="width:8px;height:4px;background:rgba(255,255,255,.3);border-radius:2px"></div>
+          <div style="width:8px;height:4px;background:rgba(255,255,255,.3);border-radius:2px"></div>
+        </div>
+        <div style="width:100%;display:flex;flex-direction:column;gap:10px;position:relative;z-index:1">
+          <button class="btn btn-accent btn-full" onclick="goTo('scr-register')" style="border-radius:16px;padding:16px;font-size:15px">إنشاء حساب جديد</button>
+          <button class="btn btn-full" style="background:rgba(255,255,255,.13);color:white;border:1.5px solid rgba(255,255,255,.25);border-radius:16px;padding:15px;font-size:14px" onclick="goTo('scr-login')">تسجيل الدخول</button>
+        </div>
+        <div style="margin-top:18px;font-size:11px;color:rgba(255,255,255,.4);position:relative;z-index:1;cursor:pointer" onclick="goTo('scr-home')">تخطي — تصفح كضيف</div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════
+         SCREEN: REGISTER
+    ══════════════════════════════ -->
+    <div class="screen" id="scr-register">
+      <div class="app-bar grad">
+        <div class="back-btn light" onclick="goTo('scr-splash')">←</div>
+        <div class="bar-title white">إنشاء حساب</div>
+        <div style="width:36px"></div>
+      </div>
+      <div class="scroll pb">
+        <div style="padding:20px 20px 0">
+          <div class="h2 mb8">مرحباً بك 👋</div>
+          <div class="body mb16">أدخل بياناتك لإنشاء حسابك</div>
+          <div class="form-field">
+            <label class="form-label">الاسم الكامل <span>*</span></label>
+            <div class="input-wrap">
+              <span class="input-icon">👤</span>
+              <input class="form-input" style="padding-right:40px" placeholder="محمد بن عبدالله...">
+            </div>
+          </div>
+          <div class="form-field">
+            <label class="form-label">رقم الجوال <span>*</span></label>
+            <div class="input-wrap">
+              <span class="input-icon">📱</span>
+              <input class="form-input" style="padding-right:40px" placeholder="05X XXX XXXX">
+            </div>
+            <div class="form-hint">سيُرسل رمز التحقق على هذا الرقم</div>
+          </div>
+          <div class="form-field">
+            <label class="form-label">البريد الإلكتروني</label>
+            <div class="input-wrap">
+              <span class="input-icon">✉️</span>
+              <input class="form-input" style="padding-right:40px" placeholder="example@email.com">
+            </div>
+          </div>
+          <div class="form-field">
+            <label class="form-label">كلمة المرور <span>*</span></label>
+            <div class="input-wrap">
+              <span class="input-icon" style="right:auto;left:13px">👁</span>
+              <span class="input-icon">🔒</span>
+              <input class="form-input" type="password" style="padding-right:40px;padding-left:40px" placeholder="8 أحرف على الأقل">
+            </div>
+          </div>
+          <div class="form-field">
+            <label class="form-label">نوع الحساب <span>*</span></label>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div id="roleVictim" style="background:var(--primary-l);border:2px solid var(--primary);border-radius:var(--r-m);padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer" onclick="selectRole('victim')">
+                <div style="width:20px;height:20px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;font-size:10px;color:white">●</div>
+                <div style="flex:1"><div style="font-size:13px;font-weight:700;color:var(--primary)">متضرر</div><div style="font-size:11px;color:var(--ink-30)">لتقديم طلبات المساعدة</div></div>
+                <div style="font-size:22px">🏚️</div>
+              </div>
+              <div id="roleContractor" style="background:white;border:2px solid var(--ink-07);border-radius:var(--r-m);padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer" onclick="selectRole('contractor')">
+                <div style="width:20px;height:20px;border-radius:50%;border:2px solid var(--ink-15);display:flex;align-items:center;justify-content:center"></div>
+                <div style="flex:1"><div style="font-size:13px;font-weight:700">مقاول</div><div style="font-size:11px;color:var(--ink-30)">لتنفيذ مشاريع الإصلاح</div></div>
+                <div style="font-size:22px">🔨</div>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-full" style="margin-top:4px;border-radius:16px;padding:15px" onclick="goTo('scr-otp')">إرسال رمز التحقق</button>
+          <div style="text-align:center;margin-top:14px;font-size:12px;color:var(--ink-30)">لديك حساب؟ <span style="color:var(--primary);font-weight:700;cursor:pointer" onclick="goTo('scr-login')">تسجيل الدخول</span></div>
+          <div style="height:20px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════
+         SCREEN: OTP
+    ══════════════════════════════ -->
+    <div class="screen" id="scr-otp">
+      <div class="app-bar" style="background:white;border-bottom:1px solid var(--ink-07)">
+        <div class="back-btn dark" onclick="goTo('scr-register')">←</div>
+        <div class="bar-title" style="color:var(--ink)">التحقق من الرقم</div>
+        <div style="width:36px"></div>
+      </div>
+      <div class="scroll pb">
+        <div style="padding:32px 24px;text-align:center">
+          <div style="font-size:56px;margin-bottom:16px">📱</div>
+          <div class="h2 mb8">أدخل رمز التحقق</div>
+          <div class="body" style="margin-bottom:6px">أُرسل رمز مكون من 6 أرقام إلى</div>
+          <div style="font-size:15px;font-weight:800;color:var(--primary);margin-bottom:28px" dir="ltr">+966 5X XXX XXXX</div>
+          <div class="otp-row">
+            <div class="otp-box filled">8</div>
+            <div class="otp-box filled">4</div>
+            <div class="otp-box filled">3</div>
+            <div class="otp-box cursor"></div>
+            <div class="otp-box">_</div>
+            <div class="otp-box">_</div>
+          </div>
+          <div style="margin:18px 0;display:flex;align-items:center;justify-content:center;gap:8px">
+            <div style="font-size:12px;color:var(--ink-30)">صالح لمدة</div>
+            <div style="font-size:16px;font-weight:800;color:var(--accent)" dir="ltr">9:42</div>
+          </div>
+          <div class="alert a-info" style="text-align:right;margin-bottom:20px">
+            <span class="alert-icon">ℹ️</span>
+            <span>لم تستلم الرمز؟ تأكد من رقم جوالك أو أعد الإرسال</span>
+          </div>
+          <button class="btn btn-primary btn-full" style="border-radius:16px;padding:15px" onclick="goTo('scr-home')">تحقق وأكمل التسجيل</button>
+          <button class="btn btn-ghost btn-full" style="margin-top:10px;border-radius:14px">إعادة الإرسال (30 ثانية)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════
+         SCREEN: LOGIN
+    ══════════════════════════════ -->
+    <div class="screen" id="scr-login">
+      <div style="background:linear-gradient(160deg,var(--primary-d),var(--primary-m));height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;flex-shrink:0">
+        <div style="font-size:42px;margin-bottom:10px">🔐</div>
+        <div class="h2 white">مرحباً بعودتك</div>
+        <div class="body white-70 mt4">سجّل دخولك للمتابعة</div>
+      </div>
+      <div class="scroll pb" style="padding:22px 20px 0">
+        <div class="form-field">
+          <label class="form-label">رقم الجوال أو البريد</label>
+          <div class="input-wrap">
+            <span class="input-icon">📱</span>
+            <input class="form-input" style="padding-right:40px" placeholder="05X XXX XXXX">
+          </div>
+        </div>
+        <div class="form-field">
+          <label class="form-label">كلمة المرور</label>
+          <div class="input-wrap">
+            <span class="input-icon" style="right:auto;left:13px">👁</span>
+            <span class="input-icon">🔒</span>
+            <input class="form-input" type="password" style="padding-right:40px;padding-left:40px" placeholder="••••••••">
+          </div>
+          <div style="text-align:left;margin-top:5px"><span style="font-size:11px;color:var(--primary);font-weight:700;cursor:pointer">نسيت كلمة المرور؟</span></div>
+        </div>
+        <div class="alert a-danger mb12">
+          <span class="alert-icon">🚨</span>
+          <span>كلمة المرور غير صحيحة — محاولتان متبقيتان</span>
+        </div>
+        <button class="btn btn-primary btn-full" style="border-radius:16px;padding:15px" onclick="goTo('scr-home')">تسجيل الدخول</button>
+        <div style="text-align:center;margin:16px 0;display:flex;align-items:center;gap:12px">
+          <div style="flex:1;height:1px;background:var(--ink-07)"></div>
+          <div style="font-size:11px;color:var(--ink-30);font-weight:600">أو</div>
+          <div style="flex:1;height:1px;background:var(--ink-07)"></div>
+        </div>
+        <button class="btn btn-ghost btn-full" style="border-radius:14px;gap:10px">🆔 الدخول ببصمة الوجه / الإصبع</button>
+        <div style="text-align:center;margin-top:16px;font-size:12px;color:var(--ink-30)">
+          ليس لديك حساب؟ <span style="color:var(--primary);font-weight:700;cursor:pointer" onclick="goTo('scr-register')">سجّل الآن</span>
+        </div>
+        <div style="height:20px"></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════
+         SCREEN: HOME (DASHBOARD)
+    ══════════════════════════════ -->
+    <div class="screen" id="scr-home">
+      <!-- Hero Header -->
+      <div class="home-hero" style="flex-shrink:0">
+        <div class="hero-top">
+          <div class="row gap10">
+            <div class="avatar av-48" style="background:rgba(255,255,255,.2)">أ</div>
+            <div>
+              <div style="font-size:12px;color:rgba(255,255,255,.6)">مرحباً،</div>
+              <div style="font-size:15px;font-weight:800;color:white">أحمد بن سالم</div>
+            </div>
+          </div>
+          <div class="notif-btn" onclick="navTo('notif')">
+            🔔
+            <div class="notif-btn-dot"></div>
+          </div>
+        </div>
+        <!-- Active request card -->
+        <div class="active-card">
+          <div class="row between mb8">
+            <div>
+              <div style="font-size:10px;color:rgba(255,255,255,.55);font-weight:700;letter-spacing:.05em">طلبك الأخير</div>
+              <div style="font-size:17px;font-weight:900;color:white;margin-top:2px">#REQ-2847</div>
+            </div>
+            <span class="badge" style="background:rgba(255,255,255,.18);color:white;font-size:9px">● قيد التقييم</span>
+          </div>
+          <div style="font-size:12px;color:rgba(255,255,255,.65);margin-bottom:10px">ضرر كلي للسقف — جدة، حي الزهراء</div>
+          <div style="height:5px;background:rgba(255,255,255,.2);border-radius:var(--r-full);overflow:hidden;margin-bottom:7px">
+            <div style="width:43%;height:100%;background:white;border-radius:var(--r-full)"></div>
+          </div>
+          <div class="row between">
+            <div style="font-size:10px;color:rgba(255,255,255,.6)">المرحلة 3 من 7</div>
+            <div style="font-size:11px;color:white;font-weight:800">43%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="scroll pb">
+        <!-- Quick actions -->
+        <div class="section-label">إجراءات سريعة</div>
+        <div class="quick-grid mb16">
+          <div class="quick-item" onclick="goTo('scr-new-req-1')">
+            <span class="quick-emoji">📋</span>
+            <span class="quick-label">طلب جديد</span>
+          </div>
+          <div class="quick-item" onclick="navTo('track')">
+            <span class="quick-emoji">📍</span>
+            <span class="quick-label">تتبع طلبي</span>
+          </div>
+          <div class="quick-item" onclick="navTo('project')">
+            <span class="quick-emoji">🏗️</span>
+            <span class="quick-label">مشروعي</span>
+          </div>
+          <div class="quick-item" onclick="navTo('complaint')">
+            <span class="quick-emoji">📩</span>
+            <span class="quick-label">شكوى</span>
+            <div class="q-dot"></div>
+          </div>
+        </div>
+
+        <!-- My project progress -->
+        <div class="px20 mb12">
+          <div class="card">
+            <div class="row between mb12">
+              <div class="h4">مشروع الإصلاح</div>
+              <span class="badge b-active">جاري التنفيذ</span>
+            </div>
+            <div class="row gap8 mb10">
+              <div style="font-size:18px">🔨</div>
+              <div style="flex:1">
+                <div style="font-size:12px;font-weight:700">المقاول: سالم العتيبي</div>
+                <div class="sm mt4">PROJ-0391</div>
+              </div>
+              <div style="font-size:24px;font-weight:900;color:var(--primary)">72%</div>
+            </div>
+            <div class="prog md mb8">
+              <div class="prog-fill" style="width:72%;background:var(--primary)"></div>
+            </div>
+            <div class="row between">
+              <div class="sm">يُتوقع الإنجاز: 30 مارس</div>
+              <div style="font-size:11px;color:var(--primary);font-weight:700;cursor:pointer" onclick="navTo('project')">التفاصيل →</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent updates -->
+        <div class="section-label">آخر التحديثات</div>
+        <div class="px20">
+          <div style="background:white;border-radius:var(--r-l);overflow:hidden;box-shadow:var(--sh-card)">
+            <div class="notif-row unread" onclick="navTo('notif')">
+              <div class="notif-dot"></div>
+              <div class="notif-icon-box" style="background:var(--primary-l)">✅</div>
+              <div class="notif-content">
+                <div class="notif-title">تم تحويل طلبك لمشروع إصلاح</div>
+                <div class="notif-time">منذ ساعتين</div>
+              </div>
+            </div>
+            <div class="notif-row unread">
+              <div class="notif-dot"></div>
+              <div class="notif-icon-box" style="background:var(--sky-l)">📊</div>
+              <div class="notif-content">
+                <div class="notif-title">تقرير إنجاز 72% من المقاول</div>
+                <div class="notif-time">أمس</div>
+              </div>
+            </div>
+            <div class="notif-row">
+              <div class="notif-dot"></div>
+              <div class="notif-icon-box" style="background:var(--primary-l)">✅</div>
+              <div class="notif-content">
+                <div class="notif-title">قبِل مسؤول المحافظة طلبك</div>
+                <div class="notif-time">قبل 3 أيام</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="height:20px"></div>
+      </div>
+
+      <!-- Bottom Nav -->
+      <div class="bottom-nav">
+        <div class="nav-item active" id="nav-home" onclick="navTo('home')">
+          <div class="nav-icon">🏠</div>
+          <div class="nav-label">الرئيسية</div>
+        </div>
+        <div class="nav-item nav-badge" id="nav-requests" onclick="navTo('requests')">
+          <div class="nav-icon">📋</div>
+          <div class="nav-label">طلباتي</div>
+        </div>
+        <div class="nav-item" id="nav-project" onclick="navTo('project')">
+          <div class="nav-icon">🏗️</div>
+          <div class="nav-label">مشروعي</div>
+        </div>
+        <div class="nav-item" id="nav-complaint" onclick="navTo('complaint')">
+          <div class="nav-icon">📩</div>
+          <div class="nav-label">شكوى</div>
+        </div>
+        <div class="nav-item" id="nav-profile" onclick="navTo('profile')">
+          <div class="nav-icon">👤</div>
+          <div class="nav-label">حسابي</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════
+         SCREEN: NEW REQUEST STEP 1
+    ══════════════════════════════ -->
+    <div class="screen" id="scr-new-req-1">
+      <div class="app-bar" style="background:white;border-bottom:1px solid var(--ink-07)">
+        <div class="back-btn dark" onclick="goBack()">✕</div>
+        <div class="bar-title" style="color:var(--ink)">طلب جديد</div>
+        <div style="font-size:11px;color:var(--ink-30);font-weight:700;background:var(--ink-07);padding:4px 10px;border-radius:var(--r-full)">1 / 4</div>
+      </div>
+      <!-- Stepper -->
+      <div style="background:white;padding:0 20px 14px;border-bottom:1px solid var(--ink-03);flex-shrink:0">
+        <div class="stepper">
+          <div class="step-node step-active">1</div>
+          <div class="step-line pend"></div>
+          <div class="step-node step-pend">2</div>
+          <div class="step-line pend"></div>
+          <div class="step-node step-pend">3</div>
+          <div class="step-line pend"></div>
+          <div class="step-node step-pend">4</div>
+        </div>
+        <div class="step-labels">
+          <div class="sl-item active">التفاصيل</div>
+          <div class="sl-item">الصور</div>
+          <div class="sl-item">المستندات</div>
+          <div class="sl-item">المراجعة</div>
+        </div>
+      </div>
+      <div class="scroll pb" style="padding:16px 20px 0">
+        <div class="form-field">
+          <label class="form-label">نوع الضرر <span>*</span></label>
+          <div class="dmg-grid">
+            <div class="dmg-item sel" onclick="selectDmg(this)"><span class="dmg-emoji">🏚️</span><span class="dmg-label">انهيار كلي</span></div>
+            <div class="dmg-item" onclick="selectDmg(this)"><span class="dmg-emoji">🌧️</span><span class="dmg-label">تسرب مياه</span></div>
+            <div class="dmg-item" onclick="selectDmg(this)"><span class="dmg-emoji">🧱</span><span class="dmg-label">تشقق جدران</span></div>
+            <div class="dmg-item" onclick="selectDmg(this)"><span class="dmg-emoji">🔲</span><span class="dmg-label">تلف السقف</span></div>
+            <div class="dmg-item" onclick="selectDmg(this)"><span class="dmg-emoji">🔥</span><span class="dmg-label">حريق</span></div>
+            <div class="dmg-item" onclick="selectDmg(this)"><span class="dmg-emoji">⚡</span><span class="dmg-label">كهرباء</span></div>
+          </div>
+        </div>
+        <div class="form-field">
+          <label class="form-label">وصف تفصيلي للضرر <span>*</span></label>
+          <textarea class="form-textarea" placeholder="صف الضرر بالتفصيل: ما الذي حدث؟ متى؟ ما درجة الخطورة؟" style="min-height:80px"></textarea>
+          <div class="form-hint">الحد الأدنى 50 حرف للوصف الكافي</div>
+        </div>
+        <div class="form-field">
+          <label class="form-label">الموقع الجغرافي <span>*</span></label>
+          <div class="gps-row mb8">
+            <div style="font-size:22px">📍</div>
+            <div style="flex:1">
+              <div style="font-size:12px;font-weight:700;color:var(--sky)">تم تحديد الموقع</div>
+              <div class="sm mt4">21.4858°N · 39.1925°E — جدة</div>
+            </div>
+            <button class="btn btn-ghost btn-sm">تحديث</button>
+          </div>
+        </div>
+        <div class="form-field">
+          <label class="form-label">العنوان التفصيلي</label>
+          <input class="form-input" placeholder="الحي، الشارع، رقم المبنى">
+        </div>
+        <button class="btn btn-primary btn-full" style="border-radius:16px;padding:15px;font-size:14px" onclick="goTo('scr-new-req-2')">التالي — الصور 📷</button>
+        <div style="height:20px"></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════
+         SCREEN: NEW REQUEST STEP 2 — PHOTOS
+    ══════════════════════════════ -->
+    <div class="screen" id="scr-new-req-2">
+      <div class="app-bar" style="background:white;border-bottom:1px solid var(--ink-07)">
+        <div class="back-btn dark" onclick="goTo('scr-new-req-1')">←</div>
+        <div class="bar-title" style="color:var(--ink)">طلب جديد</div>
+        <div style="font-size:11px;color:var(--ink-30);font-weight:700;background:var(--ink-07);padding:4px 10px;border-radius:var(--r-full)">2 / 4</div>
+      </div>
+      <div style="background:white;padding:0 20px 14px;border-bottom:1px solid var(--ink-03);flex-shrink:0">
+        <div class="stepper">
+          <div class="step-node step-done">✓</div>
+          <div class="step-line done"></div>
+          <div class="step-node step-active">2</div>
+          <div class="step-line pend"></div>
+          <div class="step-node step-pend">3</div>
+          <div class="step-line pend"></div>
+          <div class="step-node step-pend">4</div>
+        </div>
+        <div class="step-labels">
+          <div class="sl-item done">التفاصيل</div>
+          <div class="sl-item active">الصور</div>
+          <div class="sl-item">المستندات</div>
+          <div class="sl-item">المراجعة</div>
+        </div>
+      </div>
+      <div class="scroll pb" style="padding:16px 20px 0">
+        <div class="alert a-info mb14">
+          <span class="alert-icon">📸</span>
+          <span>ارفع 3 صور على الأقل تُظهر الضرر بوضوح من زوايا مختلفة</span>
+        </div>
+        <div class="photo-grid mb14">
+          <div class="photo-cell photo-filled"><span>🏚️</span><div class="photo-del">✕</div></div>
+          <div class="photo-cell photo-filled"><span>🧱</span><div class="photo-del">✕</div></div>
+          <div class="photo-cell photo-filled"><span>🔲</span><div class="photo-del">✕</div></div>
+          <div class="photo-cell photo-empty"><span class="photo-empty-icon">📷</span><span class="photo-empty-text">إضافة</span></div>
+          <div class="photo-cell photo-empty"><span class="photo-empty-icon">📷</span><span class="photo-empty-text">إضافة</span></div>
+          <div class="photo-cell photo-empty"><span class="photo-empty-icon">📷</span><span class="photo-empty-text">إضافة</span></div>
+        </div>
+        <div style="display:flex;gap:10px;margin-bottom:14px">
+          <button class="btn btn-primary" style="flex:1;font-size:12px;padding:12px;border-radius:12px">📷 الكاميرا</button>
+          <button class="btn btn-outline" style="flex:1;font-size:12px;padding:12px;border-radius:12px">🖼️ المعرض</button>
+        </div>
+        <div style="background:var(--ink-03);border-radius:var(--r-m);padding:12px;margin-bottom:14px">
+          <div style="font-size:11px;font-weight:700;color:var(--ink-70);margin-bottom:6px">إرشادات التصوير:</div>
+          <div style="font-size:11px;color:var(--ink-50);line-height:1.8">
+            ✔ صوّر المنطقة المتضررة بالكامل<br>
+            ✔ صور مقرّبة تُظهر الشقوق أو الانهيار<br>
+            ✔ صورة من الخارج تُظهر المبنى<br>
+            ✗ تجنب الصور الضبابية أو المظلمة
+          </div>
+        </div>
+        <div class="row between mb12">
+          <div class="sm">3/6 صور مرفوعة</div>
+          <div style="background:var(--primary-l);color:var(--primary);padding:3px 10px;border-radius:var(--r-full);font-size:10px;font-weight:800">✓ الحد الأدنى مكتمل</div>
+        </div>
+        <button class="btn btn-primary btn-full" style="border-radius:16px;padding:15px" onclick="goTo('scr-new-req-3')">التالي — المستندات 📄</button>
+        <button class="btn btn-ghost btn-full" style="margin-top:10px;border-radius:14px" onclick="goTo('scr-new-req-1')">← رجوع</button>
+        <div style="height:20px"></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════
+         SCREEN: NEW REQUEST STEP 3 — DOCS
+    ══════════════════════════════ -->
+    <div class="screen" id="scr-new-req-3">
+      <div class="app-bar" style="background:white;border-bottom:1px solid var(--ink-07)">
+        <div class="back-btn dark" onclick="goTo('scr-new-req-2')">←</div>
+        <div class="bar-title" style="color:var(--ink)">طلب جديد</div>
+        <div style="font-size:11px;color:var(--ink-30);font-weight:700;background:var(--ink-07);padding:4px 10px;border-radius:var(--r-full)">3 / 4</div>
+      </div>
+      <div style="background:white;padding:0 20px 14px;border-bottom:1px solid var(--ink-03);flex-shrink:0">
+        <div class="stepper">
+          <div class="step-node step-done">✓</div>
+          <div class="step-line done"></div>
+          <div class="step-node step-done">✓</div>
+          <div class="step-line done"></div>
+          <div class="step-node step-active">3</div>
+          <div class="step-line pend"></div>
+          <div class="step-node step-pend">4</div>
+        </div>
+        <div class="step-labels">
+          <div class="sl-item done">التفاصيل</div>
+          <div class="sl-item done">الصور</div>
+          <div class="sl-item active">المستندات</div>
+          <div class="sl-item">المراجعة</div>
+        </div>
+      </div>
+      <div class="scroll pb" style="padding:16px 20px 0">
+        <div class="alert a-warn mb14">
+          <span class="alert-icon">⚠️</span>
+          <span>وثيقة الملكية إلزامية لمعالجة الطلب</span>
+        </div>
+        <div class="form-label mb8">وثائق الملكية <span style="color:var(--rose)">*</span></div>
+        <div class="doc-row uploaded">
+          <div class="doc-icon">📄</div>
+          <div class="doc-info">
+            <div class="doc-name">سند_الملكية.pdf</div>
+            <div class="doc-size">2.4 MB · PDF</div>
+          </div>
+          <div style="font-size:12px;font-weight:700;color:var(--primary)">✓ مرفوع</div>
+        </div>
+        <div class="form-label mb8 mt16">مستندات إضافية (اختياري)</div>
+        <div class="doc-row">
+          <div class="doc-icon">🪪</div>
+          <div class="doc-info">
+            <div class="doc-name">هوية وطنية</div>
+            <div class="doc-size">اضغط لرفع الملف</div>
+          </div>
+          <div style="font-size:20px;color:var(--ink-15)">+</div>
+        </div>
+        <div class="doc-row">
+          <div class="doc-icon">🏠</div>
+          <div class="doc-info">
+            <div class="doc-name">صك الأرض</div>
+            <div class="doc-size">اضغط لرفع الملف</div>
+          </div>
+          <div style="font-size:20px;color:var(--ink-15)">+</div>
+        </div>
+        <div class="doc-row">
+          <div class="doc-icon">📋</div>
+          <div class="doc-info">
+            <div class="doc-name">تقرير هندسي (إن وُجد)</div>
+            <div class="doc-size">اضغط لرفع الملف</div>
+          </div>
+          <div style="font-size:20px;color:var(--ink-15)">+</div>
+        </div>
+        <div class="upload-zone mt14">
+          <div style="font-size:26px;margin-bottom:8px">📎</div>
+          <div style="font-size:12px;font-weight:700;color:var(--ink-70)">رفع ملف آخر</div>
+          <div class="sm mt4">PDF · JPG · PNG · حتى 20MB</div>
+        </div>
+        <button class="btn btn-primary btn-full" style="margin-top:16px;border-radius:16px;padding:15px" onclick="goTo('scr-new-req-4')">التالي — مراجعة الطلب ✍️</button>
+        <div style="height:20px"></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════
+         SCREEN: NEW REQUEST STEP 4 — REVIEW
+    ══════════════════════════════ -->
+    <div class="screen" id="scr-new-req-4">
+      <div class="app-bar" style="background:white;border-bottom:1px solid var(--ink-07)">
+        <div class="back-btn dark" onclick="goTo('scr-new-req-3')">←</div>
+        <div class="bar-title" style="color:var(--ink)">مراجعة الطلب</div>
+        <div style="font-size:11px;color:var(--ink-30);font-weight:700;background:var(--ink-07);padding:4px 10px;border-radius:var(--r-full)">4 / 4</div>
+      </div>
+      <div style="background:white;padding:0 20px 14px;border-bottom:1px solid var(--ink-03);flex-shrink:0">
+        <div class="stepper">
+          <div class="step-node step-done">✓</div>
+          <div class="step-line done"></div>
+          <div class="step-node step-done">✓</div>
+          <div class="step-line done"></div>
+          <div class="step-node step-done">✓</div>
+          <div class="step-line done"></div>
+          <div class="step-node step-active">4</div>
+        </div>
+      </div>
+      <div class="scroll pb" style="padding:14px 20px 0">
+        <div class="card mb12">
+          <div class="xs mb8">نوع الضرر</div>
+          <div class="row gap8"><div style="font-size:22px">🏚️</div><div class="h4">انهيار كلي للسقف</div></div>
+          <div class="divider"></div>
+          <div class="xs mb6">الوصف</div>
+          <div style="font-size:12px;color:var(--ink-50);line-height:1.6">تحطم السقف كلياً بسبب الأمطار الغزيرة وتدهور الجدران الداخلية مما يشكل خطراً على السكان...</div>
+          <div class="divider"></div>
+          <div class="xs mb6">الموقع</div>
+          <div style="font-size:12px">📍 جدة، حي الزهراء، شارع السلام، بناية 14</div>
+        </div>
+        <div class="card mb12">
+          <div class="xs mb8">الصور المرفوعة (3 صور)</div>
+          <div style="display:flex;gap:8px">
+            <div style="width:56px;height:56px;background:var(--primary-l);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px">🏚️</div>
+            <div style="width:56px;height:56px;background:var(--primary-l);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px">🧱</div>
+            <div style="width:56px;height:56px;background:var(--primary-l);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px">🔲</div>
+          </div>
+        </div>
+        <div class="card mb12">
+          <div class="xs mb8">المستندات</div>
+          <div class="row gap8"><span style="font-size:18px">📄</span><div style="font-size:12px;font-weight:700;color:var(--primary)">✓ سند_الملكية.pdf</div></div>
+        </div>
+        <div class="alert a-info mb14">
+          <span class="alert-icon">ℹ️</span>
+          <span>بإرسال الطلب تؤكد أن المعلومات صحيحة ودقيقة تحت مسؤوليتك القانونية</span>
+        </div>
+        <button class="btn btn-accent btn-full" style="border-radius:16px;padding:15px;font-size:15px" onclick="goTo('scr-success')">🚀 إرسال الطلب الآن</button>
+        <button class="btn btn-ghost btn-full" style="margin-top:10px;border-radius:14px" onclick="goTo('scr-new-req-3')">← تعديل البيانات</button>
+        <div style="height:20px"></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════
+         SCREEN: SUCCESS
+    ══════════════════════════════ -->
+    <div class="screen" id="scr-success">
+      <div style="flex:1;background:white;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;text-align:center">
+        <div class="success-circle mb20">✅</div>
+        <div class="h2 mb10">تم إرسال طلبك!</div>
+        <div class="body mb24">سيتم مراجعته من قِبل مسؤول المحافظة خلال 48 ساعة عمل وستتلقى إشعاراً فورياً</div>
+        <div style="background:var(--primary-l);border-radius:var(--r-l);padding:18px 24px;margin-bottom:26px;width:100%">
+          <div class="xs mb4">رقمك المرجعي</div>
+          <div style="font-size:26px;font-weight:900;color:var(--primary)">#REQ-2850</div>
+          <div class="sm mt6">احتفظ بهذا الرقم لمتابعة طلبك</div>
+        </div>
+        <div style="width:100%;display:flex;flex-direction:column;gap:10px">
+          <button class="btn btn-primary btn-full" style="border-radius:16px;padding:14px" onclick="navTo('track')">📍 تتبع طلبي الآن</button>
+          <button class="btn btn-ghost btn-full" style="border-radius:14px" onclick="navTo('home')">العودة للرئيسية</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════
+         SCREEN: MY REQUESTS
+    ══════════════════════════════ -->
+    <div class="screen" id="scr-requests">
+      <div class="app-bar grad">
+        <div style="width:36px"></div>
+        <div class="bar-title white">طلباتي</div>
+        <div class="bar-action light" onclick="goTo('scr-new-req-1')" style="font-size:20px;font-weight:800">+</div>
+      </div>
+      <div class="scroll pb">
+        <!-- Stats -->
+        <div style="padding:12px 20px">
+          <div class="stat-row">
+            <div class="stat-box"><div class="stat-num">3</div><div class="stat-lbl">إجمالي</div></div>
+            <div class="stat-box"><div class="stat-num primary">1</div><div class="stat-lbl">جارٍ</div></div>
+            <div class="stat-box"><div class="stat-num" style="color:#059669">1</div><div class="stat-lbl">مكتمل</div></div>
+            <div class="stat-box"><div class="stat-num" style="color:var(--gold)">1</div><div class="stat-lbl">مراجعة</div></div>
+          </div>
+        </div>
+        <div style="padding:0 20px">
+          <div class="req-item r-review" onclick="navTo('track')">
+            <div class="row between mb8">
+              <div class="xs">#REQ-2847</div>
+              <span class="badge b-review">قيد التقييم</span>
+            </div>
+            <div class="h4 mb4">ضرر كلي للسقف</div>
+            <div class="sm mb10">📍 جدة، حي الزهراء · 15 مارس 2025</div>
+            <div class="prog"><div class="prog-fill" style="width:43%;background:var(--gold)"></div></div>
+            <div class="row between mt8">
+              <div class="sm">المرحلة 3/7</div>
+              <div style="font-size:11px;color:var(--primary);font-weight:700">عرض التفاصيل →</div>
+            </div>
+          </div>
+          <div class="req-item r-proj" onclick="navTo('project')">
+            <div class="row between mb8">
+              <div class="xs">#REQ-2721</div>
+              <span class="badge b-proj">مشروع نشط</span>
+            </div>
+            <div class="h4 mb4">تشقق الجدران الخارجية</div>
+            <div class="sm mb10">📍 جدة، النزهة · 2 فبراير 2025</div>
+            <div class="prog"><div class="prog-fill" style="width:72%;background:var(--primary)"></div></div>
+            <div class="row between mt8">
+              <div class="sm">PROJ-0391 — 72%</div>
+              <div style="font-size:11px;color:var(--primary);font-weight:700">عرض المشروع →</div>
+            </div>
+          </div>
+          <div class="req-item r-done">
+            <div class="row between mb8">
+              <div class="xs">#REQ-2599</div>
+              <span class="badge b-done">مكتمل ✓</span>
+            </div>
+            <div class="h4 mb4">إصلاح طارئ — تسرب مياه</div>
+            <div class="sm mb10">📍 جدة، الروضة · 15 يناير 2025</div>
+            <div class="prog"><div class="prog-fill" style="width:100%;background:#059669"></div></div>
+            <div class="row between mt8">
+              <div class="sm" style="color:#059669;font-weight:700">✓ اكتمل 28 يناير</div>
+              <div style="font-size:11px;color:var(--primary);font-weight:700">التقرير النهائي →</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-nav">
+        <div class="nav-item" id="nav-home2" onclick="navTo('home')"><div class="nav-icon">🏠</div><div class="nav-label">الرئيسية</div></div>
+        <div class="nav-item active"><div class="nav-icon">📋</div><div class="nav-label">طلباتي</div></div>
+        <div class="nav-item" onclick="navTo('project')"><div class="nav-icon">🏗️</div><div class="nav-label">مشروعي</div></div>
+        <div class="nav-item" onclick="navTo('complaint')"><div class="nav-icon">📩</div><div class="nav-label">شكوى</div></div>
+        <div class="nav-item" onclick="navTo('profile')"><div class="nav-icon">👤</div><div class="nav-label">حسابي</div></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════
+         SCREEN: TRACK REQUEST
+    ══════════════════════════════ -->
+    <div class="screen" id="scr-track">
+      <div class="app-bar grad">
+        <div class="back-btn light" onclick="navTo('requests')">←</div>
+        <div class="bar-title white">متابعة الطلب</div>
+        <div class="bar-action light">↑</div>
+      </div>
+      <div class="scroll pb">
+        <!-- Request card -->
+        <div style="background:var(--primary-m);padding:14px 20px 18px">
+          <div class="row between mb10">
+            <div style="font-size:16px;font-weight:800;color:white">#REQ-2847</div>
+            <span class="badge" style="background:rgba(255,255,255,.2);color:white;font-size:9px">● قيد التقييم</span>
+          </div>
+          <div style="font-size:11px;color:rgba(255,255,255,.65);margin-bottom:12px">ضرر كلي للسقف · جدة · 15 مارس 2025</div>
+          <div style="height:6px;background:rgba(255,255,255,.2);border-radius:var(--r-full);overflow:hidden;margin-bottom:7px">
+            <div style="width:43%;height:100%;background:white;border-radius:var(--r-full)"></div>
+          </div>
+          <div class="row between">
+            <div style="font-size:11px;color:rgba(255,255,255,.65)">المرحلة 3 من 7</div>
+            <div style="font-size:12px;color:white;font-weight:800">43%</div>
+          </div>
+        </div>
+
+        <div style="padding:16px 20px">
+          <!-- 7-stage timeline -->
+          <div class="card mb14">
+            <div class="h4 mb14">مراحل معالجة الطلب</div>
+            <div class="tl">
+              <div class="tl-row done-line">
+                <div class="tl-dot tl-done">✓</div>
+                <div class="tl-body">
+                  <div class="tl-title">تسجيل الطلب</div>
+                  <div class="tl-meta">15 مارس 2025 — 10:32 ص</div>
+                </div>
+              </div>
+              <div class="tl-row done-line">
+                <div class="tl-dot tl-done">✓</div>
+                <div class="tl-body">
+                  <div class="tl-title">مراجعة المستندات</div>
+                  <div class="tl-meta">16 مارس — اكتملت المراجعة</div>
+                </div>
+              </div>
+              <div class="tl-row">
+                <div class="tl-dot tl-active">●</div>
+                <div class="tl-body">
+                  <div class="tl-title" style="color:var(--sky)">التقييم الميداني 📍</div>
+                  <div class="tl-meta">جارٍ — مسؤول المحافظة: عمر الغامدي</div>
+                  <div class="alert a-info" style="margin-top:8px;padding:8px 10px;font-size:10px;border-radius:8px">زيارة متوقعة: الثلاثاء 18 مارس، 10–12 ص</div>
+                </div>
+              </div>
+              <div class="tl-row">
+                <div class="tl-dot tl-pend">4</div>
+                <div class="tl-body">
+                  <div class="tl-title" style="color:var(--ink-30)">قبول الطلب</div>
+                  <div class="tl-meta">في انتظار إتمام التقييم</div>
+                </div>
+              </div>
+              <div class="tl-row">
+                <div class="tl-dot tl-pend">5</div>
+                <div class="tl-body">
+                  <div class="tl-title" style="color:var(--ink-30)">تحويل لمشروع إصلاح</div>
+                  <div class="tl-meta">تعيين ميزانية ومقاول</div>
+                </div>
+              </div>
+              <div class="tl-row">
+                <div class="tl-dot tl-pend">6</div>
+                <div class="tl-body">
+                  <div class="tl-title" style="color:var(--ink-30)">التنفيذ الميداني</div>
+                  <div class="tl-meta">أعمال البناء والإصلاح</div>
+                </div>
+              </div>
+              <div class="tl-row">
+                <div class="tl-dot tl-pend">7</div>
+                <div class="tl-body">
+                  <div class="tl-title" style="color:var(--ink-30)">الإنجاز والتسليم ✅</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button class="btn btn-outline btn-full" style="border-radius:14px;padding:13px" onclick="navTo('complaint')">📩 إرسال استفسار</button>
+          <div style="height:10px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════
+         SCREEN: MY PROJECT
+    ══════════════════════════════ -->
+    <div class="screen" id="scr-project">
+      <!-- Map header -->
+      <div style="height:160px;background:linear-gradient(135deg,#d4e8c8,#b8d4b0);position:relative;flex-shrink:0;display:flex;align-items:center;justify-content:center;overflow:hidden">
+        <div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.15) 0,rgba(255,255,255,.15) 1px,transparent 1px,transparent 28px),repeating-linear-gradient(90deg,rgba(255,255,255,.15) 0,rgba(255,255,255,.15) 1px,transparent 1px,transparent 28px)"></div>
+        <div style="font-size:36px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))">📍</div>
+        <div class="app-bar transp">
+          <div class="back-btn" style="background:white;color:var(--ink)">←</div>
+          <div style="flex:1"></div>
+          <div class="bar-action" style="background:white;color:var(--ink)">⋮</div>
+        </div>
+      </div>
+      <div class="scroll pb" style="padding:14px 20px 0">
+        <div class="project-block mb12">
+          <div class="project-bar" style="background:linear-gradient(to right,var(--primary),var(--primary-m))"></div>
+          <div class="project-body">
+            <div class="row between mb6">
+              <div>
+                <div class="xs">PROJ-0391</div>
+                <div class="h3 mt4">إصلاح منزل أسرة الغامدي</div>
+                <div class="project-meta">
+                  <div class="meta-chip">📍 جدة، الزهراء</div>
+                  <div class="meta-chip">🔨 سالم العتيبي</div>
+                </div>
+              </div>
+              <span class="badge b-active">جاري</span>
+            </div>
+            <!-- Big percent -->
+            <div style="text-align:center;padding:16px 0 10px">
+              <div style="font-size:50px;font-weight:900;color:var(--primary)">72%</div>
+              <div class="sm">نسبة الإنجاز</div>
+            </div>
+            <div class="prog lg mb8"><div class="prog-fill" style="width:72%;background:var(--primary)"></div></div>
+            <div class="proj-stats-row">
+              <div class="proj-stat"><div class="proj-stat-val">100K</div><div class="proj-stat-key">الميزانية ﷼</div></div>
+              <div class="proj-stat"><div class="proj-stat-val">72K</div><div class="proj-stat-key">المُنفَق ﷼</div></div>
+              <div class="proj-stat"><div class="proj-stat-val">30 مارس</div><div class="proj-stat-key">الإنجاز</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress reports -->
+        <div class="h4 mb12">تقارير التقدم الأسبوعية</div>
+        <div class="card mb12">
+          <div class="tl">
+            <div class="tl-row">
+              <div class="tl-dot tl-active" style="font-size:10px">📷</div>
+              <div class="tl-body">
+                <div class="tl-title">الأسبوع 4 — 72%</div>
+                <div class="tl-meta">تركيب السقف الداخلي · 14 مارس</div>
+                <div style="display:flex;gap:6px;margin-top:8px">
+                  <div style="width:46px;height:38px;background:var(--primary-l);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px">🏗️</div>
+                  <div style="width:46px;height:38px;background:var(--primary-l);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px">🧱</div>
+                  <div style="width:46px;height:38px;background:var(--ink-03);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--ink-30);font-weight:700">+3</div>
+                </div>
+              </div>
+            </div>
+            <div class="tl-row">
+              <div class="tl-dot tl-done">✓</div>
+              <div class="tl-body">
+                <div class="tl-title">الأسبوع 3 — 54%</div>
+                <div class="tl-meta">العزل والتسقيف الخارجي · 7 مارس</div>
+              </div>
+            </div>
+            <div class="tl-row">
+              <div class="tl-dot tl-done">✓</div>
+              <div class="tl-body">
+                <div class="tl-title">الأسبوع 2 — 30%</div>
+                <div class="tl-meta">الهيكل الحديدي · 28 فبراير</div>
+              </div>
+            </div>
+            <div class="tl-row">
+              <div class="tl-dot tl-done">✓</div>
+              <div class="tl-body">
+                <div class="tl-title">بدء التنفيذ</div>
+                <div class="tl-meta">21 فبراير 2025</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="height:10px"></div>
+      </div>
+      <div class="bottom-nav">
+        <div class="nav-item" onclick="navTo('home')"><div class="nav-icon">🏠</div><div class="nav-label">الرئيسية</div></div>
+        <div class="nav-item" onclick="navTo('requests')"><div class="nav-icon">📋</div><div class="nav-label">طلباتي</div></div>
+        <div class="nav-item active"><div class="nav-icon">🏗️</div><div class="nav-label">مشروعي</div></div>
+        <div class="nav-item" onclick="navTo('complaint')"><div class="nav-icon">📩</div><div class="nav-label">شكوى</div></div>
+        <div class="nav-item" onclick="navTo('profile')"><div class="nav-icon">👤</div><div class="nav-label">حسابي</div></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════
+         SCREEN: COMPLAINTS
+    ══════════════════════════════ -->
+    <div class="screen" id="scr-complaint">
+      <div class="app-bar grad">
+        <div style="width:36px"></div>
+        <div class="bar-title white">الشكاوى</div>
+        <div class="bar-action light" style="font-size:14px;font-weight:700;color:white" onclick="openSheet('newComplaint')">+ جديدة</div>
+      </div>
+      <div class="scroll pb" style="padding:14px 20px 0">
+        <button class="btn btn-accent btn-full" style="border-radius:16px;padding:14px;margin-bottom:16px" onclick="openSheet('newComplaint')">📩 إرسال شكوى جديدة</button>
+
+        <!-- Active complaint -->
+        <div class="card" style="margin-bottom:10px;border-right:3px solid var(--rose)">
+          <div class="row between mb8">
+            <div class="xs">#CMP-0412</div>
+            <span class="badge b-reject">عاجلة</span>
+          </div>
+          <div class="h4 mb4">تأخير في تنفيذ المشروع</div>
+          <div class="sm mb10">مرتبطة بـ PROJ-0391 · 15 مارس 2025</div>
+          <div class="divider"></div>
+          <div class="row between">
+            <div class="sm">في انتظار الرد — مدير العمليات</div>
+            <div style="font-size:11px;color:var(--primary);font-weight:700;cursor:pointer">التفاصيل →</div>
+          </div>
+        </div>
+
+        <!-- Resolved complaint -->
+        <div class="card" style="margin-bottom:10px;opacity:.8">
+          <div class="row between mb8">
+            <div class="xs">#CMP-0388</div>
+            <span class="badge b-done">مُغلقة ✓</span>
+          </div>
+          <div class="h4 mb4">استفسار عن موعد الزيارة</div>
+          <div class="sm mb8">10 مارس 2025</div>
+          <div class="alert a-success" style="padding:8px 10px;font-size:11px;border-radius:8px">
+            <span class="alert-icon">✅</span>
+            <span>تم الرد في 12 مارس — تم تأكيد موعد الزيارة</span>
+          </div>
+          <!-- Rating -->
+          <div style="margin-top:12px;text-align:center">
+            <div class="sm mb6">كيف كانت تجربتك؟</div>
+            <div class="stars row center gap4">
+              <span class="star on">★</span><span class="star on">★</span>
+              <span class="star on">★</span><span class="star on">★</span>
+              <span class="star off">★</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Sheet: New Complaint -->
+      <div class="sheet-backdrop" id="backdropNewComplaint" onclick="closeSheet('newComplaint')"></div>
+      <div class="bottom-sheet" id="sheetNewComplaint">
+        <div class="sheet-handle"></div>
+        <div class="sheet-title">إرسال شكوى جديدة</div>
+        <div style="padding:16px 20px">
+          <div class="form-field">
+            <label class="form-label">نوع الشكوى <span>*</span></label>
+            <div class="cat-grid">
+              <div class="cat-item sel" onclick="selectCat(this)"><span class="cat-icon">⏰</span><span class="cat-label">تأخير في التنفيذ</span></div>
+              <div class="cat-item" onclick="selectCat(this)"><span class="cat-icon">⚙️</span><span class="cat-label">مشكلة تقنية</span></div>
+              <div class="cat-item" onclick="selectCat(this)"><span class="cat-icon">👷</span><span class="cat-label">سلوك مقاول</span></div>
+              <div class="cat-item" onclick="selectCat(this)"><span class="cat-icon">💬</span><span class="cat-label">استفسار عام</span></div>
+            </div>
+          </div>
+          <div class="form-field">
+            <label class="form-label">رقم الطلب / المشروع (اختياري)</label>
+            <input class="form-input" placeholder="REQ-XXXX أو PROJ-XXXX">
+          </div>
+          <div class="form-field">
+            <label class="form-label">تفاصيل الشكوى <span>*</span></label>
+            <textarea class="form-textarea" placeholder="اكتب تفاصيل شكواك بوضوح وتحديد..."></textarea>
+            <div class="form-hint">سيتم الرد خلال 48 ساعة عمل · رقم مرجعي فوري</div>
+          </div>
+          <div class="upload-zone mb14">
+            <div style="font-size:20px;margin-bottom:5px">📎</div>
+            <div style="font-size:11px;font-weight:700;color:var(--ink-70)">إضافة مرفقات (اختياري)</div>
+          </div>
+          <button class="btn btn-accent btn-full" style="border-radius:16px;padding:14px" onclick="closeSheet('newComplaint')">إرسال الشكوى</button>
+          <div style="height:10px"></div>
+        </div>
+      </div>
+
+      <div class="bottom-nav">
+        <div class="nav-item" onclick="navTo('home')"><div class="nav-icon">🏠</div><div class="nav-label">الرئيسية</div></div>
+        <div class="nav-item" onclick="navTo('requests')"><div class="nav-icon">📋</div><div class="nav-label">طلباتي</div></div>
+        <div class="nav-item" onclick="navTo('project')"><div class="nav-icon">🏗️</div><div class="nav-label">مشروعي</div></div>
+        <div class="nav-item active"><div class="nav-icon">📩</div><div class="nav-label">شكوى</div></div>
+        <div class="nav-item" onclick="navTo('profile')"><div class="nav-icon">👤</div><div class="nav-label">حسابي</div></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════
+         SCREEN: NOTIFICATIONS
+    ══════════════════════════════ -->
+    <div class="screen" id="scr-notif">
+      <div class="app-bar" style="background:white;border-bottom:1px solid var(--ink-07)">
+        <div class="back-btn dark" onclick="navTo('home')">←</div>
+        <div class="bar-title" style="color:var(--ink)">الإشعارات</div>
+        <div style="font-size:11px;color:var(--primary);font-weight:700;cursor:pointer">تحديد كمقروء</div>
+      </div>
+      <!-- Filter pills -->
+      <div style="background:white;padding:8px 0 10px;border-bottom:1px solid var(--ink-07);flex-shrink:0;overflow-x:auto;display:flex;gap:8px;padding-right:20px;scrollbar-width:none">
+        <div style="flex-shrink:0;padding:6px 14px;background:var(--primary);color:white;border-radius:var(--r-full);font-size:11px;font-weight:700;cursor:pointer;margin-right:4px">الكل (8)</div>
+        <div style="flex-shrink:0;padding:6px 14px;background:var(--ink-07);color:var(--ink-70);border-radius:var(--r-full);font-size:11px;font-weight:700;cursor:pointer">طلبات</div>
+        <div style="flex-shrink:0;padding:6px 14px;background:var(--ink-07);color:var(--ink-70);border-radius:var(--r-full);font-size:11px;font-weight:700;cursor:pointer">مشاريع</div>
+        <div style="flex-shrink:0;padding:6px 14px;background:var(--ink-07);color:var(--ink-70);border-radius:var(--r-full);font-size:11px;font-weight:700;cursor:pointer">شكاوى</div>
+        <div style="flex-shrink:0;padding:6px 14px;background:var(--ink-07);color:var(--ink-70);border-radius:var(--r-full);font-size:11px;font-weight:700;cursor:pointer">نظام</div>
+      </div>
+      <div class="scroll pb" style="background:white">
+        <div class="section-label" style="background:white">اليوم</div>
+        <div class="notif-row unread" style="border-right:3px solid var(--primary)">
+          <div class="notif-dot"></div>
+          <div class="notif-icon-box" style="background:var(--primary-l)">📍</div>
+          <div class="notif-content">
+            <div class="notif-title">تحديث حالة طلبك</div>
+            <div class="notif-body">طلبك #REQ-2847 انتقل لمرحلة التقييم الميداني — المفتش: عمر الغامدي</div>
+            <div class="notif-time">منذ 5 دقائق</div>
+          </div>
+        </div>
+        <div class="notif-row unread" style="border-right:3px solid #059669">
+          <div class="notif-dot"></div>
+          <div class="notif-icon-box" style="background:var(--primary-l)">✅</div>
+          <div class="notif-content">
+            <div class="notif-title">تم قبول طلبك!</div>
+            <div class="notif-body">وافق مسؤول المحافظة على طلبك #REQ-2847 وحُوِّل لمشروع إصلاح</div>
+            <div class="notif-time">منذ ساعتين</div>
+          </div>
+        </div>
+        <div class="section-label" style="background:white">أمس</div>
+        <div class="notif-row" style="border-right:3px solid var(--gold)">
+          <div class="notif-dot"></div>
+          <div class="notif-icon-box" style="background:var(--gold-l)">⚠️</div>
+          <div class="notif-content">
+            <div class="notif-title">المقاول أبلغ عن عائق</div>
+            <div class="notif-body">تأخر محتمل في PROJ-0391 بسبب نقص مواد بناء — المتوقع 3 أيام</div>
+            <div class="notif-time">أمس، 3:40 م</div>
+          </div>
+        </div>
+        <div class="notif-row">
+          <div class="notif-dot"></div>
+          <div class="notif-icon-box" style="background:var(--sky-l)">📊</div>
+          <div class="notif-content">
+            <div class="notif-title">تقرير إنجاز أسبوعي</div>
+            <div class="notif-body">رفع المقاول سالم تقرير الأسبوع 4 — نسبة الإنجاز 72%</div>
+            <div class="notif-time">أمس، 10:15 ص</div>
+          </div>
+        </div>
+        <div class="section-label" style="background:white">قبل ذلك</div>
+        <div class="notif-row">
+          <div class="notif-dot"></div>
+          <div class="notif-icon-box" style="background:var(--rose-l)">📩</div>
+          <div class="notif-content">
+            <div class="notif-title">تم استلام شكواك</div>
+            <div class="notif-body">شكواك #CMP-0412 قيد المعالجة — سيُرد عليها خلال 48 ساعة</div>
+            <div class="notif-time">قبل 3 أيام</div>
+          </div>
+        </div>
+        <div style="height:20px"></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════
+         SCREEN: PROFILE
+    ══════════════════════════════ -->
+    <div class="screen" id="scr-profile">
+      <!-- Profile header -->
+      <div style="background:linear-gradient(160deg,var(--primary-d),var(--primary-m));padding:24px 20px 32px;text-align:center;flex-shrink:0">
+        <div class="avatar av-80" style="background:rgba(255,255,255,.2);margin:0 auto 12px">أ</div>
+        <div style="font-size:17px;font-weight:800;color:white">أحمد بن سالم الزهراني</div>
+        <div style="font-size:12px;color:rgba(255,255,255,.65);margin-top:4px">متضرر · عضو منذ يناير 2025</div>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,.15);color:white;border:none;margin-top:12px;border-radius:var(--r-full)">✏️ تعديل الملف</button>
+      </div>
+
+      <div class="scroll pb" style="padding:14px 20px 0">
+        <!-- Info card -->
+        <div class="card mb12">
+          <div style="display:flex;flex-direction:column;gap:0">
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--ink-03)">
+              <span class="sm">رقم الجوال</span>
+              <span style="font-size:12px;font-weight:700;color:var(--ink)">+966 5X XXX XXXX</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--ink-03)">
+              <span class="sm">البريد الإلكتروني</span>
+              <span style="font-size:12px;font-weight:700;color:var(--ink)">ahmed@email.com</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--ink-03)">
+              <span class="sm">المنطقة</span>
+              <span style="font-size:12px;font-weight:700;color:var(--ink)">جدة، مكة المكرمة</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0">
+              <span class="sm">الطلبات المسجلة</span>
+              <span style="font-size:12px;font-weight:700;color:var(--primary)">3 طلبات</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Notification Prefs -->
+        <div class="section-label" style="padding-right:0">تفضيلات الإشعارات</div>
+        <div class="settings-list mb12">
+          <div class="settings-item">
+            <div class="si-icon" style="background:var(--primary-l)">🔔</div>
+            <div class="si-body"><div class="si-title">إشعارات الطلبات</div></div>
+            <div class="toggle on" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div>
+          </div>
+          <div class="settings-item">
+            <div class="si-icon" style="background:var(--gold-l)">📱</div>
+            <div class="si-body"><div class="si-title">رسائل SMS</div></div>
+            <div class="toggle on" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div>
+          </div>
+          <div class="settings-item">
+            <div class="si-icon" style="background:var(--primary-l)">✉️</div>
+            <div class="si-body"><div class="si-title">البريد الإلكتروني</div></div>
+            <div class="toggle" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div>
+          </div>
+          <div class="settings-item">
+            <div class="si-icon" style="background:var(--ink-03)">🔇</div>
+            <div class="si-body"><div class="si-title">عدم الإزعاج</div><div class="si-sub">10 م — 7 ص</div></div>
+            <div class="toggle on" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div>
+          </div>
+        </div>
+
+        <!-- Settings -->
+        <div class="section-label" style="padding-right:0">الإعدادات</div>
+        <div class="settings-list mb14">
+          <div class="settings-item">
+            <div class="si-icon" style="background:var(--sky-l)">🔒</div>
+            <div class="si-body"><div class="si-title">تغيير كلمة المرور</div></div>
+            <div class="si-arrow">←</div>
+          </div>
+          <div class="settings-item">
+            <div class="si-icon" style="background:#f3e8ff">🌐</div>
+            <div class="si-body"><div class="si-title">اللغة</div><div class="si-sub">العربية</div></div>
+            <div class="si-arrow">←</div>
+          </div>
+          <div class="settings-item">
+            <div class="si-icon" style="background:var(--primary-l)">❓</div>
+            <div class="si-body"><div class="si-title">المساعدة والدعم</div></div>
+            <div class="si-arrow">←</div>
+          </div>
+          <div class="settings-item">
+            <div class="si-icon" style="background:var(--primary-l)">📄</div>
+            <div class="si-body"><div class="si-title">الشروط والأحكام</div></div>
+            <div class="si-arrow">←</div>
+          </div>
+        </div>
+
+        <button class="btn btn-danger btn-full" style="border-radius:14px;padding:13px;margin-bottom:4px" onclick="goTo('scr-splash')">تسجيل الخروج</button>
+        <div style="text-align:center;margin-top:8px;font-size:10px;color:var(--ink-30)">النسخة 1.0.0 · بنيان © 2025</div>
+        <div style="height:20px"></div>
+      </div>
+
+      <div class="bottom-nav">
+        <div class="nav-item" onclick="navTo('home')"><div class="nav-icon">🏠</div><div class="nav-label">الرئيسية</div></div>
+        <div class="nav-item" onclick="navTo('requests')"><div class="nav-icon">📋</div><div class="nav-label">طلباتي</div></div>
+        <div class="nav-item" onclick="navTo('project')"><div class="nav-icon">🏗️</div><div class="nav-label">مشروعي</div></div>
+        <div class="nav-item" onclick="navTo('complaint')"><div class="nav-icon">📩</div><div class="nav-label">شكوى</div></div>
+        <div class="nav-item active"><div class="nav-icon">👤</div><div class="nav-label">حسابي</div></div>
+      </div>
+    </div>
+
+  </div><!-- /screens-wrap -->
+</div><!-- /phone-screen -->
+</div><!-- /phone-shell -->
+</div><!-- /canvas-wrapper -->
+
+<script>
+// ═══════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════
+const screenMap = {
+  home:      'scr-home',
+  requests:  'scr-requests',
+  track:     'scr-track',
+  project:   'scr-project',
+  complaint: 'scr-complaint',
+  notif:     'scr-notif',
+  profile:   'scr-profile',
+};
+
+let history = ['scr-splash'];
+
+function goTo(id) {
+  const current = document.querySelector('.screen.active');
+  if (current && current.id === id) return;
+  if (current) {
+    current.classList.remove('active');
+    current.classList.add('slide-back');
+    setTimeout(() => current.classList.remove('slide-back'), 400);
+  }
+  const next = document.getElementById(id);
+  if (next) {
+    next.style.transform = 'translateX(40px)';
+    next.style.opacity = '0';
+    next.classList.add('active');
+    requestAnimationFrame(() => {
+      next.style.transform = '';
+      next.style.opacity = '';
+    });
+  }
+  history.push(id);
+  // reset scroll
+  const scroll = next && next.querySelector('.scroll');
+  if (scroll) scroll.scrollTop = 0;
+}
+
+function goBack() {
+  if (history.length > 1) {
+    history.pop();
+    goTo(history[history.length - 1]);
+    history.pop(); // goTo pushes again
+  }
+}
+
+function navTo(key) {
+  const id = screenMap[key];
+  if (id) goTo(id);
+}
+
+// ═══════════════════════════════════
+//  BOTTOM NAV (HOME screen has its own)
+// ═══════════════════════════════════
+// Handled by inline onclick
+
+// ═══════════════════════════════════
+//  DAMAGE TYPE SELECTION
+// ═══════════════════════════════════
+function selectDmg(el) {
+  el.closest('.dmg-grid').querySelectorAll('.dmg-item').forEach(i => i.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+// ═══════════════════════════════════
+//  ROLE SELECTION
+// ═══════════════════════════════════
+function selectRole(r) {
+  const vEl = document.getElementById('roleVictim');
+  const cEl = document.getElementById('roleContractor');
+  if (r === 'victim') {
+    vEl.style.cssText = 'background:var(--primary-l);border:2px solid var(--primary);border-radius:var(--r-m);padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer';
+    vEl.querySelector('div').style.background = 'var(--primary)';
+    vEl.querySelector('div').textContent = '●';
+    vEl.querySelector('.si-title') && (vEl.querySelector('.si-title').style.color = 'var(--primary)');
+    cEl.style.cssText = 'background:white;border:2px solid var(--ink-07);border-radius:var(--r-m);padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer';
+  }
+}
+
+// ═══════════════════════════════════
+//  COMPLAINT CATEGORY
+// ═══════════════════════════════════
+function selectCat(el) {
+  el.closest('.cat-grid').querySelectorAll('.cat-item').forEach(i => i.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+// ═══════════════════════════════════
+//  BOTTOM SHEETS
+// ═══════════════════════════════════
+function openSheet(name) {
+  document.getElementById('backdrop' + capitalise(name)).classList.add('open');
+  setTimeout(() => document.getElementById('sheet' + capitalise(name)).classList.add('open'), 10);
+}
+function closeSheet(name) {
+  document.getElementById('sheet' + capitalise(name)).classList.remove('open');
+  setTimeout(() => document.getElementById('backdrop' + capitalise(name)).classList.remove('open'), 300);
+}
+function capitalise(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+// ═══════════════════════════════════
+//  ANIMATE PROGRESS BARS ON VIEW
+// ═══════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
+    document.querySelectorAll('.prog-fill').forEach(f => {
+      const w = f.style.width;
+      f.style.width = '0';
+      setTimeout(() => f.style.width = w, 150);
+    });
+  }, 600);
+});
+
+// Update time
+function updateTime() {
+  const now = new Date();
+  const h = now.getHours().toString().padStart(2,'0');
+  const m = now.getMinutes().toString().padStart(2,'0');
+  const el = document.querySelector('.di-time');
+  if (el) el.textContent = h + ':' + m;
+}
+updateTime();
+setInterval(updateTime, 30000);
+</script>
+</body>
+</html>
